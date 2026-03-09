@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NAP CL">
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <title>NAP CHECKLIST</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;600;700&display=swap');
+
+    :root {
+      --bg:        #0a0a0a;
+      --bg2:       #111111;
+      --bg3:       #181818;
+      --amber:     #e8a020;
+      --amber-dim: #7a5410;
+      --green:     #00d46a;
+      --green-dim: #005a2d;
+      --cyan:      #00c8e0;
+      --red:       #e84040;
+      --white:     #e8e8e8;
+      --grey:      #444444;
+      --grey2:     #2a2a2a;
+      --font-mono: 'Share Tech Mono', 'Courier New', monospace;
+      --font-disp: 'Orbitron', sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: var(--font-mono);
+      min-height: 100dvh;
+      overscroll-behavior: none;
+    }
+
+    /* ── SCANLINE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 3px,
+        rgba(0,0,0,0.07) 3px,
+        rgba(0,0,0,0.07) 4px
+      );
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .wrapper {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: env(safe-area-inset-top, 20px) 16px env(safe-area-inset-bottom, 20px);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      border: 1px solid var(--amber);
+      border-radius: 4px;
+      padding: 14px 16px 10px;
+      background: var(--bg2);
+      position: relative;
+      overflow: hidden;
+    }
+    .header::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--amber), transparent);
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .header-title {
+      font-family: var(--font-disp);
+      font-size: 0.78rem;
+      letter-spacing: 0.18em;
+      color: var(--amber);
+      font-weight: 600;
+    }
+    .header-sub {
+      font-size: 0.65rem;
+      color: var(--grey);
+      letter-spacing: 0.1em;
+    }
+    .clock {
+      font-family: var(--font-disp);
+      font-size: 0.85rem;
+      color: var(--cyan);
+      letter-spacing: 0.1em;
+    }
+
+    /* ── PROGRESS BAR ── */
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .progress-track {
+      flex: 1;
+      height: 4px;
+      background: var(--grey2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--green);
+      border-radius: 2px;
+      transition: width 0.4s ease;
+      box-shadow: 0 0 6px var(--green);
+    }
+    .progress-label {
+      font-size: 0.65rem;
+      color: var(--green);
+      min-width: 36px;
+      text-align: right;
+      letter-spacing: 0.05em;
+    }
+
+    /* ── SECTION ── */
+    .section {
+      border: 1px solid var(--grey2);
+      border-radius: 4px;
+      overflow: hidden;
+      background: var(--bg2);
+      transition: border-color 0.3s;
+    }
+    .section.active { border-color: var(--amber-dim); }
+    .section.done   { border-color: var(--green-dim); }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--bg3);
+      border-bottom: 1px solid var(--grey2);
+    }
+    .section-num {
+      font-family: var(--font-disp);
+      font-size: 0.58rem;
+      color: var(--grey);
+      letter-spacing: 0.12em;
+      min-width: 24px;
+    }
+    .section-title {
+      font-family: var(--font-disp);
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      color: var(--amber);
+      font-weight: 600;
+      flex: 1;
+    }
+    .section.done .section-title { color: var(--green); }
+    .section-badge {
+      font-size: 0.6rem;
+      padding: 2px 7px;
+      border-radius: 2px;
+      letter-spacing: 0.08em;
+      background: var(--grey2);
+      color: var(--grey);
+    }
+    .section.done .section-badge {
+      background: var(--green-dim);
+      color: var(--green);
+    }
+    .section.active .section-badge {
+      background: var(--amber-dim);
+      color: var(--amber);
+    }
+
+    /* ── ITEMS ── */
+    .section-items { padding: 6px 0; }
+
+    .item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: background 0.15s;
+      border-left: 3px solid transparent;
+      user-select: none;
+    }
+    .item:active { background: rgba(255,255,255,0.03); }
+    .item.state-done {
+      border-left-color: var(--green);
+      opacity: 0.55;
+    }
+    .item.state-active {
+      border-left-color: var(--amber);
+      background: rgba(232,160,32,0.05);
+    }
+    .item.state-pending {
+      border-left-color: transparent;
+      opacity: 0.3;
+    }
+
+    /* checkbox */
+    .cb {
+      width: 20px; height: 20px;
+      border: 1.5px solid var(--grey);
+      border-radius: 3px;
+      flex-shrink: 0;
+      margin-top: 1px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .item.state-active .cb   { border-color: var(--amber); box-shadow: 0 0 6px var(--amber-dim); }
+    .item.state-done   .cb   { border-color: var(--green); background: var(--green-dim); box-shadow: none; }
+    .cb-check { display: none; width: 10px; height: 10px; }
+    .item.state-done .cb-check { display: block; }
+
+    .cb-check::before {
+      content: '✓';
+      color: var(--green);
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    /* item text */
+    .item-body { flex: 1; }
+    .item-label {
+      font-size: 0.8rem;
+      color: var(--white);
+      line-height: 1.4;
+      letter-spacing: 0.02em;
+    }
+    .item.state-active .item-label { color: var(--amber); }
+    .item.state-done   .item-label { color: var(--green); }
+
+    /* ── DIVIDER ── */
+    .item + .item {
+      border-top: 1px solid rgba(255,255,255,0.04);
+    }
+
+    /* ── COMPLETE BANNER ── */
+    .complete-banner {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--green);
+      border-radius: 4px;
+      padding: 20px 16px;
+      background: rgba(0,212,106,0.06);
+      text-align: center;
+      animation: fadeUp 0.5s ease;
+    }
+    .complete-banner.visible { display: flex; }
+    .complete-icon {
+      font-family: var(--font-disp);
+      font-size: 2rem;
+      color: var(--green);
+      text-shadow: 0 0 20px var(--green);
+    }
+    .complete-title {
+      font-family: var(--font-disp);
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      color: var(--green);
+      font-weight: 600;
+    }
+    .complete-sub {
+      font-size: 0.65rem;
+      color: var(--grey);
+      letter-spacing: 0.08em;
+    }
+
+    /* ── RESET BUTTON ── */
+    .btn-reset {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--grey2);
+      border-radius: 4px;
+      background: var(--bg2);
+      color: var(--grey);
+      font-family: var(--font-disp);
+      font-size: 0.65rem;
+      letter-spacing: 0.18em;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 4px;
+    }
+    .btn-reset:hover, .btn-reset:active {
+      border-color: var(--amber-dim);
+      color: var(--amber);
+      background: rgba(232,160,32,0.05);
+    }
+
+    /* ── FOOTER ── */
+    .footer {
+      text-align: center;
+      font-size: 0.55rem;
+      color: var(--grey);
+      letter-spacing: 0.12em;
+      padding-bottom: 4px;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* pulse for active item */
+    @keyframes pulse-amber {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(232,160,32,0.0); }
+      50%       { box-shadow: 0 0 0 3px rgba(232,160,32,0.15); }
+    }
+    .item.state-active { animation: pulse-amber 2.5s ease infinite; }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="header-title">NAP CHECKLIST</div>
+        <div class="header-sub">CREW REST PROCEDURE — FLT OPS</div>
+      </div>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+    <div class="progress-row">
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+      </div>
+      <div class="progress-label" id="progressLabel">0 / 13</div>
+    </div>
+  </div>
+
+  <!-- CHECKLIST SECTIONS -->
+  <div id="checklistContainer"></div>
+
+  <!-- COMPLETE BANNER -->
+  <div class="complete-banner" id="completeBanner">
+    <div class="complete-icon">✓</div>
+    <div class="complete-title">CHECKLIST COMPLETE</div>
+    <div class="complete-sub">ALL ITEMS VERIFIED — CREW REST PROCEDURE NOMINAL</div>
+  </div>
+
+  <!-- RESET -->
+  <button class="btn-reset" onclick="resetAll()">▷ RESET CHECKLIST</button>
+
+  <div class="footer">NAP CL REV 1.0 &nbsp;·&nbsp; INTERNAL USE ONLY</div>
+</div>
+
+<script>
+const DATA = [
+  {
+    id: "AVANT_NAP",
+    title: "AVANT NAP",
+    items: [
+      "Définir durée, responsabilités, réveil",
+      "Vérifier HP non sur silencieux + volume",
+      "Anticiper phases critiques",
+      "Limiter interruptions de tâche"
+    ]
+  },
+  {
+    id: "APRES_NAP",
+    title: "APRÈS NAP",
+    items: [
+      "Laisser 1–2 min de réveil cognitif",
+      "Vérifier fréquence active, contact ATC, HP actifs",
+      "Vérifier CPDLC connecté",
+      "Cross-check PF / PM"
+    ]
+  },
+  {
+    id: "PERTE_COM",
+    title: "PERTE DE COMMUNICATION — ACTIONS",
+    items: [
+      "Appel 'blind' sur fréquence actuelle",
+      "Réafficher / revenir à dernière fréquence",
+      "Essayer ATC précédent / FIR adjacent",
+      "CPDLC / ACARS",
+      "Si aucune récupération → SQK 7600"
+    ]
+  }
+];
+
+const TOTAL = DATA.reduce((s, sec) => s + sec.items.length, 0);
+
+let state = []; // flat array of booleans
+let cursor = 0; // next item to complete
+
+function init() {
+  state = Array(TOTAL).fill(false);
+  cursor = 0;
+  render();
+}
+
+function getGlobalIndex(secIdx, itemIdx) {
+  let g = 0;
+  for (let i = 0; i < secIdx; i++) g += DATA[i].items.length;
+  return g + itemIdx;
+}
+
+function tap(globalIdx) {
+  if (globalIdx !== cursor) return; // only active item
+  state[globalIdx] = true;
+  cursor++;
+  render();
+}
+
+function render() {
+  const container = document.getElementById('checklistContainer');
+  container.innerHTML = '';
+
+  let globalIdx = 0;
+
+  DATA.forEach((sec, si) => {
+    const secStart = getGlobalIndex(si, 0);
+    const secEnd   = secStart + sec.items.length - 1;
+    const secDone  = state.slice(secStart, secEnd + 1).every(Boolean);
+    const secActive = !secDone && cursor >= secStart && cursor <= secEnd;
+
+    const secEl = document.createElement('div');
+    secEl.className = 'section' + (secDone ? ' done' : secActive ? ' active' : '');
+
+    const badge = secDone ? 'DONE' : secActive ? 'IN PROGRESS' : 'PENDING';
+
+    secEl.innerHTML = `
+      <div class="section-header">
+        <span class="section-num">0${si + 1}</span>
+        <span class="section-title">${sec.title}</span>
+        <span class="section-badge">${badge}</span>
+      </div>
+      <div class="section-items" id="sec-${si}"></div>
+    `;
+    container.appendChild(secEl);
+
+    const itemsEl = secEl.querySelector(`#sec-${si}`);
+    sec.items.forEach((label, ii) => {
+      const gi = globalIdx++;
+      const done   = state[gi];
+      const active = gi === cursor;
+      const st = done ? 'state-done' : active ? 'state-active' : 'state-pending';
+
+      const itemEl = document.createElement('div');
+      itemEl.className = `item ${st}`;
+      itemEl.innerHTML = `
+        <div class="cb"><span class="cb-check"></span></div>
+        <div class="item-body">
+          <div class="item-label">${label}</div>
+        </div>
+      `;
+      if (active) {
+        itemEl.addEventListener('click', () => tap(gi));
+        // scroll into view after render
+        setTimeout(() => itemEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 80);
+      }
+      itemsEl.appendChild(itemEl);
+    });
+  });
+
+  // progress
+  const done = state.filter(Boolean).length;
+  const pct  = Math.round((done / TOTAL) * 100);
+  document.getElementById('progressFill').style.width  = pct + '%';
+  document.getElementById('progressLabel').textContent = done + ' / ' + TOTAL;
+
+  // complete
+  const allDone = done === TOTAL;
+  document.getElementById('completeBanner').classList.toggle('visible', allDone);
+}
+
+function resetAll() {
+  state  = Array(TOTAL).fill(false);
+  cursor = 0;
+  document.getElementById('completeBanner').classList.remove('visible');
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Clock UTC
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getUTCHours()).padStart(2,'0');
+  const m = String(now.getUTCMinutes()).padStart(2,'0');
+  const s = String(now.getUTCSeconds()).padStart(2,'0');
+  document.getElementById('clock').textContent = h + ':' + m + ':' + s;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+init();
+</script>
+</body>
+</html>
